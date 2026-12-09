@@ -1,7 +1,6 @@
 # FAFSA Edit Rule Processor
 
-<!-- After pushing, replace OWNER/REPO with your repository path. -->
-[![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/ci.yml)
+[![CI](https://github.com/kclement225/FAFSA-EDIT-PROCESSOR/actions/workflows/ci.yml/badge.svg)](https://github.com/kclement225/FAFSA-EDIT-PROCESSOR/actions/workflows/ci.yml)
 
 A Spring Boot service that applies validation rules ("edits") to a FAFSA application and returns a
 per-rule report: what passed, what failed, why, and how to fix it.
