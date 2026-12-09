@@ -17,21 +17,23 @@ public class ValidationService {
 
     private final EditEngine engine;
     private final BatchProperties batchProperties;
+    private final ValidationMetrics metrics;
 
-    public ValidationService(EditEngine engine, BatchProperties batchProperties) {
+    public ValidationService(EditEngine engine, BatchProperties batchProperties, ValidationMetrics metrics) {
         this.engine = engine;
         this.batchProperties = batchProperties;
+        this.metrics = metrics;
     }
 
     public ValidationReport validate(Application application) {
-        return engine.validate(application);
+        return metrics.time(() -> engine.validate(application));
     }
 
     public BatchReport validateBatch(List<Application> applications) {
         checkBatch(applications);
         List<BatchReport.Item> items = IntStream.range(0, applications.size())
                 .parallel()
-                .mapToObj(i -> new BatchReport.Item(i, engine.validate(applications.get(i))))
+                .mapToObj(i -> new BatchReport.Item(i, validate(applications.get(i))))
                 .toList();
         return new BatchReport(items.size(), countByStatus(items), items);
     }
