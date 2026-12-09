@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: fafsa-edit-processor
+  jackson:
+    mapper:
+      accept-case-insensitive-enums: true
+
+# Per-rule overrides. Omit a rule to use its defaults (enabled, built-in severity).
+fafsa:
+  edits:
+    rules:
+      EDIT-001: { enabled: true, severity: ERROR }
+      EDIT-002: { enabled: true, severity: ERROR }
+      EDIT-003: { enabled: true, severity: ERROR }
+      EDIT-004: { enabled: true, severity: ERROR }
+      EDIT-005: { enabled: true, severity: ERROR }
+      EDIT-006: { enabled: true, severity: ERROR }
+      EDIT-007: { enabled: true, severity: ERROR }
