@@ -1,0 +1,127 @@
+# FAFSA Edit Rule Processor
+
+A Spring Boot service that applies validation rules ("edits") to a FAFSA application and returns a
+per-rule report: what passed, what failed, why, and how to fix it.
+
+Design reasoning and trade-offs are in [DECISIONS.md](DECISIONS.md).
+
+## Requirements
+
+- Java 17+
+- Maven 3.9+ (no wrapper is committed; any recent Maven works)
+
+## Build, test, run
+
+```bash
+mvn clean verify          # compile, run all tests, enforce 90% line and branch coverage
+mvn spring-boot:run       # start on http://localhost:8080
+```
+
+The coverage report is written to `target/site/jacoco/index.html`. The build fails if line or branch
+coverage falls below 90%.
+
+To run a jar instead: `mvn clean package && java -jar target/fafsa-edit-processor-0.1.0-SNAPSHOT.jar`.
+
+## API
+
+`POST /api/v1/validations` with a JSON application. Returns **200** with a report whenever validation
+ran, including when the application is invalid. Returns **400** (RFC 7807 problem JSON) when the body is
+not valid JSON or has wrong types (bad date, unknown `dependencyStatus` or `maritalStatus`).
+
+### Example: valid application
+
+```bash
+curl -s -X POST localhost:8080/api/v1/validations -H 'Content-Type: application/json' -d '{
+  "studentInfo": {"firstName":"Jane","lastName":"Smith","ssn":"123456789","dateOfBirth":"2003-05-15"},
+  "dependencyStatus": "dependent",
+  "maritalStatus": "single",
+  "household": {"numberInHousehold": 4, "numberInCollege": 1},
+  "income": {"studentIncome": 5000, "parentIncome": 65000},
+  "stateOfResidence": "CA"
+}'
+```
+
+Abbreviated response:
+
+```json
+{
+  "status": "VALID",
+  "summary": {"passed": 6, "failedErrors": 0, "failedWarnings": 0, "skipped": 1, "errored": 0},
+  "results": [
+    {"ruleId": "EDIT-001", "ruleName": "Student Age", "status": "PASSED", "severity": "ERROR", "violations": [], "note": null},
+    "... EDIT-002 to EDIT-006 ...",
+    {"ruleId": "EDIT-007", "ruleName": "Marital Status", "status": "SKIPPED", "severity": "ERROR",
+     "violations": [], "note": "Student is single; spouse information is not required."}
+  ]
+}
+```
+
+### Example: invalid application
+
+Send `src/test/resources/samples/invalid.json`. The overall `status` is `INVALID` and every one of the 7
+rules reports `FAILED` with violations such as:
+
+```json
+{
+  "ruleId": "EDIT-005", "ruleName": "Household Logic", "status": "FAILED", "severity": "ERROR",
+  "violations": [{
+    "field": "household.numberInCollege",
+    "message": "Number in college (5) cannot exceed number in household (2).",
+    "suggestion": "Lower the number in college or raise the household size."
+  }]
+}
+```
+
+### Overall status values
+
+| Status | Meaning |
+|---|---|
+| `VALID` | No rule failed. |
+| `VALID_WITH_WARNINGS` | Only WARNING-severity rules failed. |
+| `INVALID` | At least one ERROR-severity rule failed. |
+| `INCOMPLETE` | A rule crashed and nothing worse was found, so validity can't be confirmed. |
+
+Rule statuses are `PASSED`, `FAILED`, `SKIPPED` (rule does not apply) and `ERRORED` (rule crashed).
+
+## Rules
+
+| Id | Name | Fails when |
+|---|---|---|
+| EDIT-001 | Student Age | DOB missing, in the future, or student is under 14 on the request date |
+| EDIT-002 | SSN Format | Student SSN missing or not 9 digits (`123456789` or `123-45-6789`); spouse SSN, if given, not 9 digits |
+| EDIT-003 | Dependent Parent Income | Dependent and parent income missing (skipped if independent) |
+| EDIT-004 | Income Validation | Student or parent income is negative |
+| EDIT-005 | Household Logic | Household < 1, college < 0, or college > household |
+| EDIT-006 | State Code | State missing or not a valid US state/DC/territory code |
+| EDIT-007 | Marital Status | Married and spouse first name, last name or SSN missing (skipped if single) |
+
+## Configuration
+
+`src/main/resources/application.yml` lets you disable a rule or change its severity without code changes:
+
+```yaml
+fafsa:
+  edits:
+    rules:
+      EDIT-006: { enabled: true, severity: WARNING }
+```
+
+Any Spring property mechanism works, for example `--fafsa.edits.rules.EDIT-004.enabled=false`.
+
+## Adding a rule
+
+Create a `@Component` that implements `EditRule` in `com.example.fafsa.edits.rules`. Spring registers it
+and the engine runs it. No other file needs to change. See `StateCodeRule` for a small example.
+
+## Project layout
+
+```
+model/    immutable request records
+rules/    EditRule interface and the 7 rule implementations
+engine/   EditEngine (runs rules, aggregates), config properties, result types
+api/      REST controller and error handler
+```
+
+## Time spent
+
+TODO: fill in honestly before submitting. (Built with AI assistance: Kiro.)
