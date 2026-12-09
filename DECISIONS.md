@@ -72,9 +72,29 @@ SSNs are never logged (the controller logs only status and counts), never echoed
 ## Performance
 
 Validation is CPU-only, in memory, with no I/O. Rules are stateless singletons, so the engine is
-thread-safe and scales with request threads. 7 rules per application cost microseconds. The next steps
-for throughput would be a batch endpoint that fans out across a thread pool, and metrics. Both are
-deliberately left until the core is reviewed.
+thread-safe and scales with request threads. 7 rules per application cost microseconds.
+
+The batch endpoint validates applications in parallel with `IntStream.parallel()` on the common
+fork-join pool, and keeps input order. Trade-offs:
+
+- A parallel stream is the least code for CPU-bound work with no blocking calls. A dedicated, bounded
+  executor would isolate batch load from other work in the JVM, and is the next step if batches are
+  large or concurrent.
+- Batch size is capped (default 1000, configurable) so one request cannot hold a large amount of memory.
+  Bigger volumes should use several requests, or a queue-based pipeline (not built).
+- Each application is evaluated independently, so one bad application never affects another.
+
+Not measured: I did not run a load test. The claim above is from the design (no I/O, no shared state), not benchmarks.
+
+## Observability
+
+- **Metrics** (Micrometer, Prometheus format): applications by overall status, failures by rule and
+  severity, crashed rules, and a duration histogram. Tags are rule ids and statuses only, never
+  application data, so cardinality is bounded and no PII is exported. A rise in `fafsa_rule_errors_total`
+  means a rule is crashing and should alert.
+- **Logging:** one summary line per request (status and counts). An `X-Request-Id` is generated or
+  accepted (only if short and alphanumeric, to prevent log injection) and added to every log line.
+- **Actuator exposure** is limited to health, info, metrics and prometheus.
 
 ## Extensibility
 
@@ -86,6 +106,8 @@ and applies the YAML config. The engine rejects duplicate rule ids at startup.
 - **Rules:** unit tests per rule, including boundaries (turning 14 today vs. one day short).
 - **Engine:** tests with stub rules for status aggregation, ordering, config, crash handling and the clock.
 - **API:** `@SpringBootTest` + MockMvc using the two sample applications from the assignment and the 400 paths.
+- **Batch and operations:** service tests for ordering (500 applications), counts and limits, API tests for
+  each 400 path, metrics tests with an in-memory registry, and endpoint tests for health, prometheus and request ids.
 - JaCoCo gate at 90% line and branch. Current: about 99% line, 98% branch.
 
 ## Known limitations and next steps
@@ -95,7 +117,8 @@ and applies the YAML config. The engine rejects duplicate rule ids at startup.
   rule effective dates.
 - Rule changes require a deploy.
 - Cross-field plausibility checks (income vs. household size) and SSA SSN pattern checks are not included.
-- Batch endpoint, Actuator metrics and structured logging are planned as a follow-up.
+- Logs are plain text with a request id, not JSON. A production deployment would add a JSON encoder.
+- No authentication on the actuator endpoints. They would be bound to a management port or protected at the gateway.
 
 ## Git history
 

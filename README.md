@@ -72,6 +72,28 @@ rules reports `FAILED` with violations such as:
 }
 ```
 
+### Batch validation
+
+`POST /api/v1/validations/batch` validates up to `fafsa.batch.max-size` applications (default 1000) in
+parallel. Reports come back in input order, with the `index` of each application. An empty batch, a batch
+over the limit, or a `null` entry is a 400. Validation failures are never errors: they appear in the item's report.
+
+```bash
+curl -s -X POST localhost:8080/api/v1/validations/batch -H 'Content-Type: application/json' \
+  -d "{\"applications\": [$(cat src/test/resources/samples/valid.json), $(cat src/test/resources/samples/invalid.json)]}"
+```
+
+```json
+{
+  "total": 2,
+  "countsByStatus": {"VALID": 1, "VALID_WITH_WARNINGS": 0, "INVALID": 1, "INCOMPLETE": 0},
+  "items": [
+    {"index": 0, "report": {"status": "VALID", "...": "..."}},
+    {"index": 1, "report": {"status": "INVALID", "...": "..."}}
+  ]
+}
+```
+
 ### Overall status values
 
 | Status | Meaning |
@@ -82,6 +104,18 @@ rules reports `FAILED` with violations such as:
 | `INCOMPLETE` | A rule crashed and nothing worse was found, so validity can't be confirmed. |
 
 Rule statuses are `PASSED`, `FAILED`, `SKIPPED` (rule does not apply) and `ERRORED` (rule crashed).
+
+## Operations
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /actuator/health` | Liveness and readiness |
+| `GET /actuator/prometheus` | Prometheus scrape: `fafsa_validations_total{status}`, `fafsa_rule_failures_total{rule,severity}`, `fafsa_rule_errors_total{rule}`, `fafsa_validation_duration_seconds` |
+| `GET /actuator/metrics` | Same metrics as JSON |
+
+Only health, info, metrics and prometheus are exposed. Every response carries an `X-Request-Id` header
+(a safe client-supplied value is reused, otherwise a UUID), and the id appears in each log line.
+Application bodies and SSNs are never logged.
 
 ## Rules
 
