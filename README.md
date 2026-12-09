@@ -1,5 +1,8 @@
 # FAFSA Edit Rule Processor
 
+<!-- After pushing, replace OWNER/REPO with your repository path. -->
+[![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/ci.yml)
+
 A Spring Boot service that applies validation rules ("edits") to a FAFSA application and returns a
 per-rule report: what passed, what failed, why, and how to fix it.
 
@@ -16,6 +19,9 @@ Design reasoning and trade-offs are in [DECISIONS.md](DECISIONS.md).
 mvn clean verify          # compile, run all tests, enforce 90% line and branch coverage
 mvn spring-boot:run       # start on http://localhost:8080
 ```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs the same `mvn clean verify` on every push and pull request to `main`
+and uploads the coverage report as a build artifact.
 
 The coverage report is written to `target/site/jacoco/index.html`. The build fails if line or branch
 coverage falls below 90%.
