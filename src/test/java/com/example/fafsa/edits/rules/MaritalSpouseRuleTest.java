@@ -40,4 +40,24 @@ class MaritalSpouseRuleTest {
         assertThat(rule.evaluate(Apps.with(b -> b.mar(null)), Apps.CTX).status())
                 .isEqualTo(RuleOutcome.Status.FAILED);
     }
+
+    @Test void eachSpouseFieldIsCheckedIndependently() {
+        assertThat(married(new SpouseInfo(null, "B", "123456789")).violations())
+                .extracting(Violation::field).containsExactly("spouseInfo.firstName");
+        assertThat(married(new SpouseInfo("", "B", "123456789")).violations())
+                .extracting(Violation::field).containsExactly("spouseInfo.firstName");
+        assertThat(married(new SpouseInfo("A", null, "123456789")).violations())
+                .extracting(Violation::field).containsExactly("spouseInfo.lastName");
+        assertThat(married(new SpouseInfo("A", "B", "   ")).violations())
+                .extracting(Violation::field).containsExactly("spouseInfo.ssn");
+    }
+
+    @Test void spouseObjectWithAllFieldsEmptyListsAllThree() {
+        assertThat(married(new SpouseInfo(null, null, null)).violations()).hasSize(3);
+    }
+
+    @Test void spouseDetailsOnASingleApplicantAreIgnored() {
+        var app = Apps.with(b -> b.spouse(new SpouseInfo("A", "B", "123456789")));
+        assertThat(rule.evaluate(app, Apps.CTX).status()).isEqualTo(RuleOutcome.Status.SKIPPED);
+    }
 }
