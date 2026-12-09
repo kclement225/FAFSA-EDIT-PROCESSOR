@@ -6,6 +6,11 @@ spring:
       accept-case-insensitive-enums: true
 
 fafsa:
+  security:
+    # Optional API-key protection. Off by default so the service runs out of the box.
+    # To enable: FAFSA_SECURITY_ENABLED=true FAFSA_API_KEY=<secret>. The key must never be committed.
+    enabled: ${FAFSA_SECURITY_ENABLED:false}
+    api-key: ${FAFSA_API_KEY:}
   batch:
     # Largest number of applications accepted by POST /api/v1/validations/batch.
     max-size: 1000

@@ -69,6 +69,32 @@ applied to any rule via config.
 SSNs are never logged (the controller logs only status and counts), never echoed in error messages
 (tested), and the response contains no application data, only field paths and messages.
 
+## Authentication
+
+The assignment does not ask for authentication, so it is **optional and off by default**. A reviewer can
+run the service with no setup. The code and tests are in place so it can be switched on with two
+environment variables.
+
+**In a real deployment this would be turned on.** The service handles SSNs and income, so
+unauthenticated access to `/api` or to the metrics is not acceptable outside a local run.
+
+| Aspect | Decision |
+|---|---|
+| Mechanism | Shared secret in an `X-API-Key` header, checked by a small servlet filter that exists only when `fafsa.security.enabled=true`. |
+| Why not Spring Security | Its auto-configuration locks down every endpoint by default, which is awkward to make truly optional. A conditional filter changes nothing when off, and is under 80 lines to review. For production I would use Spring Security. |
+| Deny by default | Every path needs the key except `/actuator/health` (load balancer probe). A new endpoint is protected without anyone updating a list. Metrics also need the key. |
+| Key handling | Read from `FAFSA_API_KEY`, never from a committed file. Startup fails if auth is enabled without a key. Compared in constant time (both values hashed first so length does not leak). Never logged or echoed. The properties class redacts it in `toString`. |
+| Failure response | `401` RFC 7807 problem JSON with `WWW-Authenticate: ApiKey`. The submitted key is not echoed. Rejections are logged with method and path only, and carry the request id. |
+
+**Limits of this approach, and what production would use instead:**
+
+- One shared secret has no identity, expiry or scopes. Production would use OAuth2/JWT (client credentials
+  between services) with an identity provider, or at least one key per client so a key can be revoked alone.
+- Keys need a rotation process and a secret store (for example AWS Secrets Manager or Vault), not a plain environment variable.
+- TLS must terminate in front of the service. An API key over plain HTTP can be read in transit.
+- Add rate limiting and failed-attempt alerting at the gateway. The log line for each rejection is the hook.
+- Actuator endpoints belong on a separate management port, not reachable from the public network.
+
 ## Performance
 
 Validation is CPU-only, in memory, with no I/O. Rules are stateless singletons, so the engine is
@@ -153,13 +179,12 @@ and applies the YAML config. The engine rejects duplicate rule ids at startup.
 
 ## Known limitations and next steps
 
-- No authentication or rate limiting. This is a take-home service, so it would sit behind a gateway.
+- Authentication is optional and off by default (see Authentication). There is no rate limiting.
 - Rules are not versioned by year. A real system would need an award-year parameter on the request and
   rule effective dates.
 - Rule logic changes require a deploy. Effective dates by award year and a rule-set version in the response are not built (see "Rule changes during the year").
 - Cross-field plausibility checks (income vs. household size) and SSA SSN pattern checks are not included.
 - Logs are plain text with a request id, not JSON. A production deployment would add a JSON encoder.
-- No authentication on the actuator endpoints. They would be bound to a management port or protected at the gateway.
 
 ## Git history
 

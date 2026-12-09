@@ -117,6 +117,21 @@ Only health, info, metrics and prometheus are exposed. Every response carries an
 (a safe client-supplied value is reused, otherwise a UUID), and the id appears in each log line.
 Application bodies and SSNs are never logged.
 
+## Optional API-key authentication
+
+Off by default, so the service runs without setup. To turn it on:
+
+```bash
+FAFSA_SECURITY_ENABLED=true FAFSA_API_KEY='choose-a-long-random-value' mvn spring-boot:run
+
+curl -s -X POST localhost:8080/api/v1/validations -H 'Content-Type: application/json' \\
+  -H 'X-API-Key: choose-a-long-random-value' -d @src/test/resources/samples/valid.json
+```
+
+With it on, every path needs the `X-API-Key` header and returns `401` otherwise. The only open
+path is `GET /actuator/health`, for load balancer probes. The app refuses to start if auth is enabled
+and no key is set. The key comes from the environment only and is never logged.
+
 ## Rules
 
 | Id | Name | Fails when |
