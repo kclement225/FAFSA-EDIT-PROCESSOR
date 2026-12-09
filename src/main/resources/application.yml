@@ -19,3 +19,14 @@ fafsa:
       EDIT-005: { enabled: true, severity: ERROR }
       EDIT-006: { enabled: true, severity: ERROR }
       EDIT-007: { enabled: true, severity: ERROR }
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # Only what operations needs. env, beans and similar can leak configuration.
+        include: health,info,metrics,prometheus
+
+logging:
+  pattern:
+    level: "%5p [%X{requestId:-}]"
