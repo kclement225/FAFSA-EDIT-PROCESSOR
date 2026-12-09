@@ -95,6 +95,21 @@ unauthenticated access to `/api` or to the metrics is not acceptable outside a l
 - Add rate limiting and failed-attempt alerting at the gateway. The log line for each rejection is the hook.
 - Actuator endpoints belong on a separate management port, not reachable from the public network.
 
+## Continuous integration
+
+GitHub Actions runs `mvn clean verify` on every push and pull request to `main`. That compiles, runs all tests
+and applies the JaCoCo gate (90% line and branch), so a change that lowers coverage fails the build. The
+coverage report is kept as an artifact for 14 days.
+
+- **Least privilege:** the workflow has `contents: read` and no secrets. Nothing is published or deployed.
+- **Dependabot** opens weekly update PRs for Maven dependencies and for the GitHub Actions themselves.
+- **Actions are pinned to major version tags** (for example `actions/checkout@v4`), which Dependabot keeps
+  current. Pinning to full commit SHAs is stronger against a compromised tag, and would be the next hardening step.
+- **Not included:** a dependency vulnerability scan (OWASP Dependency-Check or GitHub dependency review),
+  container image build and scan, and deployment. They are next steps for a real pipeline.
+- The workflow was checked for syntax and the same command was run from a clean clone. The first run on GitHub
+  happens after the repository is pushed.
+
 ## Performance
 
 Validation is CPU-only, in memory, with no I/O. Rules are stateless singletons, so the engine is
