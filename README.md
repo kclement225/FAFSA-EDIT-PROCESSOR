@@ -20,7 +20,7 @@ mvn spring-boot:run       # start on http://localhost:8080
 ```
 
 GitHub Actions (`.github/workflows/ci.yml`) runs the same `mvn clean verify` on every push and pull request to `main`
-and uploads the coverage report as a build artifact.
+posts a test and coverage summary on the run page, and uploads the coverage report as a build artifact.
 
 The coverage report is written to `target/site/jacoco/index.html`. The build fails if line or branch
 coverage falls below 90%.
