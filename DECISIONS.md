@@ -96,3 +96,12 @@ and applies the YAML config. The engine rejects duplicate rule ids at startup.
 - Rule changes require a deploy.
 - Cross-field plausibility checks (income vs. household size) and SSA SSN pattern checks are not included.
 - Batch endpoint, Actuator metrics and structured logging are planned as a follow-up.
+
+## Git history
+
+Commits are paired: a `test(red)` commit adds failing tests (checked: the build fails), then a
+`feat(green)` commit adds the implementation (checked: all tests pass). The engine, the seven rules and
+the endpoint each follow this pattern. The first version of the code was written together with its tests
+and then split into this test-first sequence, so the history shows the order of the tests and
+implementation, not the exact order I typed them. Work added after this point (batch endpoint, metrics) is
+committed test-first as it is written.
