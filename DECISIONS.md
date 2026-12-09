@@ -103,6 +103,10 @@ coverage report is kept as an artifact for 14 days.
 
 - **Least privilege:** the workflow has `contents: read` and no secrets. Nothing is published or deployed.
 - **Dependabot** opens weekly update PRs for Maven dependencies and for the GitHub Actions themselves.
+- **Major framework upgrades are not automatic.** On the first run, Dependabot proposed Spring Boot 3.3.5 to
+  4.2.0 and the build failed, because Boot 4 moved the test auto-configuration classes the tests import.
+  CI did its job by catching it. The upgrade is a migration, not a version bump, so Dependabot is told to ignore
+  major updates of the Boot parent. Minor and patch updates, plugins and Actions still get PRs.
 - **Actions are pinned to major version tags** (for example `actions/checkout@v4`), which Dependabot keeps
   current. Pinning to full commit SHAs is stronger against a compromised tag, and would be the next hardening step.
 - **Not included:** a dependency vulnerability scan (OWASP Dependency-Check or GitHub dependency review),
