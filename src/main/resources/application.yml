@@ -5,8 +5,12 @@ spring:
     mapper:
       accept-case-insensitive-enums: true
 
-# Per-rule overrides. Omit a rule to use its defaults (enabled, built-in severity).
+# Largest number of applications accepted by POST /api/v1/validations/batch.
 fafsa:
+  batch:
+    max-size: 1000
+
+# Per-rule overrides. Omit a rule to use its defaults (enabled, built-in severity).
   edits:
     rules:
       EDIT-001: { enabled: true, severity: ERROR }

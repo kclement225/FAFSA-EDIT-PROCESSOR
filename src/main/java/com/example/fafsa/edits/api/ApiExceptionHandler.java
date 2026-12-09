@@ -1,5 +1,6 @@
 package com.example.fafsa.edits.api;
 
+import com.example.fafsa.edits.engine.InvalidBatchException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -22,6 +23,13 @@ public class ApiExceptionHandler {
                         + "numeric fields, and that dependencyStatus is DEPENDENT/INDEPENDENT and "
                         + "maritalStatus is SINGLE/MARRIED.");
         p.setTitle("Malformed request");
+        return p;
+    }
+
+    @ExceptionHandler(InvalidBatchException.class)
+    public ProblemDetail invalidBatch(InvalidBatchException e) {
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+        p.setTitle("Invalid batch");
         return p;
     }
 }
