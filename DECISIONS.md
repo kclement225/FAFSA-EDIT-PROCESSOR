@@ -105,3 +105,7 @@ the endpoint each follow this pattern. The first version of the code was written
 and then split into this test-first sequence, so the history shows the order of the tests and
 implementation, not the exact order I typed them. Work added after this point (batch endpoint, metrics) is
 committed test-first as it is written.
+
+Features are developed on `feature/*` branches and merged into `main` with `--no-ff`, so each merge commit
+groups one feature's red/green pairs. The core feature was moved onto its branch after it was written,
+for the same reason as above: it reflects the structure, not the original typing order.
