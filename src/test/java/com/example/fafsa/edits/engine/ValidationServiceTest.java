@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.fafsa.edits.model.*;
 import com.example.fafsa.edits.rules.*;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -31,8 +32,10 @@ class ValidationServiceTest {
 
     private final EditEngine engine = new EditEngine(List.of(STATE_RULE), new EditProperties(null), CLOCK);
 
+    private final SimpleMeterRegistry registry = new SimpleMeterRegistry();
+
     private ValidationService service(int maxSize) {
-        return new ValidationService(engine, new BatchProperties(maxSize));
+        return new ValidationService(engine, new BatchProperties(maxSize), new ValidationMetrics(registry));
     }
 
     private static Application app(String state) {
@@ -104,5 +107,12 @@ class ValidationServiceTest {
     @Test
     void nonPositiveMaxSizeIsRejected() {
         assertThatThrownBy(() -> new BatchProperties(0)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void everyApplicationInABatchIsCounted() {
+        service(10).validateBatch(List.of(app("CA"), app("XX"), app("XX")));
+        assertThat(registry.counter("fafsa.validations", "status", "INVALID").count()).isEqualTo(2);
+        assertThat(registry.counter("fafsa.validations", "status", "VALID").count()).isEqualTo(1);
     }
 }
