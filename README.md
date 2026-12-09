@@ -173,4 +173,4 @@ api/      REST controller and error handler
 
 ## Time spent
 
-TODO: fill in honestly before submitting. (Built with AI assistance: Kiro.)
+About 1.5 hours of active time (roughly 2h15m wall-clock between the first and last commit, including optional extras beyond the required scope). Built with AI assistance (Kiro).
