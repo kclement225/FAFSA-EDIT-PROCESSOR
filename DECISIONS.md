@@ -102,6 +102,11 @@ and applies the JaCoCo gate (90% line and branch), so a change that lowers cover
 coverage report is kept as an artifact for 14 days.
 
 - **Least privilege:** the workflow has `contents: read` and no secrets. Nothing is published or deployed.
+- **Test summary on the run page.** `.github/scripts/test-summary.py` reads the Surefire and JaCoCo XML that Maven
+  already writes and posts passed/failed/skipped counts, failing tests and line/branch coverage to the run's
+  summary. It uses only the Python standard library. I chose a 100-line script over a third-party reporting action
+  to avoid adding third-party code to the pipeline, and so the workflow needs no extra permissions. It runs even
+  when the build fails, and says so when no reports exist.
 - **Dependabot** opens weekly update PRs for Maven dependencies and for the GitHub Actions themselves.
 - **Major framework upgrades are not automatic.** On the first run, Dependabot proposed Spring Boot 3.3.5 to
   4.2.0 and the build failed, because Boot 4 moved the test auto-configuration classes the tests import.
