@@ -96,6 +96,47 @@ Not measured: I did not run a load test. The claim above is from the design (no 
   accepted (only if short and alphanumeric, to prevent log injection) and added to every log line.
 - **Actuator exposure** is limited to health, info, metrics and prometheus.
 
+## Rule changes during the year
+
+The assignment says rules may be added or modified during the year. Three kinds of change are handled differently.
+
+| Change | How | Needs a deploy? |
+|---|---|---|
+| Turn a rule off, or move it between ERROR and WARNING | Edit `fafsa.edits.rules.<id>` in configuration | No code change. Takes effect on restart (no hot reload is built). |
+| Change a rule's logic or threshold (e.g. minimum age) | Edit the rule class and its tests, review, release | Yes |
+| Add a rule | Add one `EditRule` class and its tests. The engine finds it automatically. | Yes |
+
+**Why logic lives in code, not in a database.** Edits decide what feedback an applicant sees about
+their financial aid application, so a change must be reviewed, tested and traceable. Code in git gives
+all three: a pull request, a test suite that must pass, and a commit that says who changed what and
+when. It also keeps the rules consistent ("all rules must be applied consistently"). Every instance of
+a given release applies the same rules, and there is no window where one node has an edited rule and
+another does not. A database-backed rule set would need its own approval workflow, versioning and
+audit log to match that, and would let a bad rule reach production without a test run.
+
+**Why severity and enablement are in configuration.** These are the changes most likely to be needed in a
+hurry. If a rule produces false failures after a release, operations can disable it or downgrade it to
+WARNING without waiting for a code fix. The `fafsa_rule_failures_total` metric shows a spike in
+failures for a specific rule soon after a change, which is the signal to do this.
+
+**What is not built, and how I would build it.**
+
+1. **Effective dates.** A rule changed in March must not change how an application evaluated in
+   January is understood. The request would carry an award year. Each rule would declare the award years it
+   applies to, and the engine would skip rules that are not in effect. A changed rule keeps its id
+   and gets a new version with its own effective range, so old behavior stays reproducible.
+2. **Rule set version in the response.** Each report would include the application version (git
+   commit) that produced it, so any past result can be explained and reproduced.
+3. **Hot reload of configuration** (Spring Cloud Config or a refresh endpoint), if restarts become a problem.
+4. **Data-driven rules, if non-developers must author them.** `EditRule` is the extension point. A rule
+   type that reads its definition from a versioned, approved store could implement it without changing
+   the engine. I would not start there. A DSL needs its own validation and testing, and the 7 rules here
+   are simple and conditional.
+
+**Trade-off in one line:** the design favors correctness and traceability over change speed. For a
+service whose output affects aid applicants, that is the right default, and the config switch covers
+the urgent cases.
+
 ## Extensibility
 
 Adding a rule means adding one `@Component` class and its test. The engine discovers it, orders it by id,
@@ -115,7 +156,7 @@ and applies the YAML config. The engine rejects duplicate rule ids at startup.
 - No authentication or rate limiting. This is a take-home service, so it would sit behind a gateway.
 - Rules are not versioned by year. A real system would need an award-year parameter on the request and
   rule effective dates.
-- Rule changes require a deploy.
+- Rule logic changes require a deploy. Effective dates by award year and a rule-set version in the response are not built (see "Rule changes during the year").
 - Cross-field plausibility checks (income vs. household size) and SSA SSN pattern checks are not included.
 - Logs are plain text with a request id, not JSON. A production deployment would add a JSON encoder.
 - No authentication on the actuator endpoints. They would be bound to a management port or protected at the gateway.
