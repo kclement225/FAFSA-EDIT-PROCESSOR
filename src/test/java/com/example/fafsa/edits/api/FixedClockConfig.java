@@ -14,6 +14,6 @@ public class FixedClockConfig {
     @Bean
     @Primary
     Clock fixedClock() {
-        return Clock.fixed(Instant.parse("2030-01-01T00:00:00Z"), ZoneOffset.UTC);
+        return Clock.fixed(Instant.parse("2025-06-01T00:00:00Z"), ZoneOffset.UTC);
     }
 }
