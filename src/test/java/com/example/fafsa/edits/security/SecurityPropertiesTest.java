@@ -38,4 +38,9 @@ class SecurityPropertiesTest {
     void toStringNeverRevealsTheKey() {
         assertThat(new SecurityProperties(true, "super-secret").toString()).doesNotContain("super-secret");
     }
+
+    @Test
+    void toStringShowsWhenNoKeyIsSet() {
+        assertThat(new SecurityProperties(false, null).toString()).contains("<unset>");
+    }
 }

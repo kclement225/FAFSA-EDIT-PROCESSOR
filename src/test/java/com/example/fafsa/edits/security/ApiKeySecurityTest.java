@@ -94,4 +94,17 @@ class ApiKeySecurityTest {
     void rejectedRequestsStillCarryARequestId() throws Exception {
         mvc.perform(validation()).andExpect(header().exists("X-Request-Id"));
     }
+
+    @Test
+    void healthSubPathsAreOpenButLookalikePathsAreNot() throws Exception {
+        // /actuator/health/liveness is not exposed here (404), but it must not be answered with 401.
+        mvc.perform(get("/actuator/health/liveness")).andExpect(status().isNotFound());
+        mvc.perform(get("/actuator/healthz")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/actuator/health-secret")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void unknownPathsAreDeniedWithoutAKeyRatherThanRevealedAs404() throws Exception {
+        mvc.perform(get("/anything")).andExpect(status().isUnauthorized());
+    }
 }
